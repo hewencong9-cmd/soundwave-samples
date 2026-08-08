@@ -38,14 +38,14 @@ function useDialog() {
 function DialogTrigger({ children, asChild }: { children: React.ReactNode; asChild?: boolean }) {
   const { setOpen } = useDialog();
   if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement, {
+    return React.cloneElement(children as React.ReactElement<React.HTMLAttributes<HTMLElement>>, {
       onClick: () => setOpen(true),
     });
   }
   return <button onClick={() => setOpen(true)}>{children}</button>;
 }
 
-function DialogContent({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+function DialogContent({ className, children, ...props }: React.DialogHTMLAttributes<HTMLDialogElement>) {
   const { open, setOpen } = useDialog();
   const ref = React.useRef<HTMLDialogElement>(null);
 
