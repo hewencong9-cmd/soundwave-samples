@@ -2,25 +2,25 @@
   "name": "soundwave",
   "version": "0.1.0",
   "private": true,
+  "description": "面向专业制作人的采样目录：采样库、收藏、订阅支付与管理员上传。",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
+    "audio": "node scripts/generate-audio.mjs",
+    "import:samples": "node scripts/import-samples.mjs",
+    "import:packs": "node scripts/import-packs.mjs",
     "lint": "eslint ."
   },
   "dependencies": {
-    "@supabase/ssr": "^0.6.1",
-    "@supabase/supabase-js": "^2.49.4",
+    "@cloudbase/js-sdk": "^3.11.1",
     "@tailwindcss/postcss": "^4.1.11",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
+    "fflate": "^0.8.3",
     "framer-motion": "^12.23.6",
     "lucide-react": "^0.468.0",
     "next": "^15.4.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "tailwind-merge": "^3.2.0",
-    "wavesurfer.js": "^7.9.7",
     "zustand": "^5.0.4"
   },
   "devDependencies": {

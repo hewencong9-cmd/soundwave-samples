@@ -1,34 +1,18 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const query = searchParams.get("q")?.toLowerCase() || "";
-  const tag = searchParams.get("tag");
-  const type = searchParams.get("type");
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-  const supabase = await createClient();
-  let builder = supabase
-    .from("samples")
-    .select("*, sample_packs(title)")
-    .eq("is_published", true)
-    .order("created_at", { ascending: false });
+const STORE_FILE = path.join(process.cwd(), "data", "imported-samples.json");
 
-  if (tag) {
-    builder = builder.contains("tags", [tag]);
+export async function GET() {
+  try {
+    const raw = await fs.readFile(STORE_FILE, "utf8");
+    const parsed = JSON.parse(raw) as unknown;
+    return NextResponse.json({ samples: Array.isArray(parsed) ? parsed : [] });
+  } catch {
+    return NextResponse.json({ samples: [] });
   }
-  if (type) {
-    builder = builder.eq("type", type);
-  }
-  if (query) {
-    builder = builder.ilike("title", `%${query}%`);
-  }
-
-  const { data, error } = await builder.limit(50);
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  return NextResponse.json({ data });
 }

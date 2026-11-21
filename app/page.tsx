@@ -1,5 +1,5 @@
-import { TracklibLanding } from "@/components/TracklibLanding";
+import { redirect } from "next/navigation";
 
 export default function Home() {
-  return <TracklibLanding />;
+  redirect("/sounds");
 }
