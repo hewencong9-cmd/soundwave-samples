@@ -28,7 +28,7 @@ interface OrderPage {
 /** 调用爱发电订单查询，签名规则：md5(token + "params" + params + "ts" + ts + "user_id" + user_id) */
 async function queryOrders(paramsObject: Record<string, unknown>): Promise<OrderPage> {
   const userId = process.env.AFDIAN_USER_ID;
-  const token = process.env.AFDIAN_API_TOKEN;
+  const token = process.env.AFDIAN_API_TOKEN || process.env.APP_AFDIAN_API;
   if (!userId || !token) {
     throw new Error("未配置 AFDIAN_USER_ID 或 AFDIAN_API_TOKEN");
   }

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import Image from "next/image";
@@ -52,18 +52,18 @@ export function LoginPage() {
     <div className="mx-auto flex min-h-[70vh] max-w-[1280px] flex-col justify-start px-5 py-8 md:justify-center md:px-8">
       <div className="mb-5 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center gap-[2px] rounded-[6px] bg-[#2563eb]">
-            <i className="h-2 w-[2px] rounded-full bg-[#ffffff]" />
-            <i className="h-4 w-[2px] rounded-full bg-[#ffffff]" />
-            <i className="h-3 w-[2px] rounded-full bg-[#ffffff]" />
-            <i className="h-5 w-[2px] rounded-full bg-[#ffffff]" />
+          <span className="flex h-8 w-8 items-center justify-center gap-[2px] rounded-[6px] bg-accent">
+            <i className="h-2 w-[2px] rounded-full bg-white" />
+            <i className="h-4 w-[2px] rounded-full bg-white" />
+            <i className="h-3 w-[2px] rounded-full bg-white" />
+            <i className="h-5 w-[2px] rounded-full bg-white" />
           </span>
           <span className="text-[17px] font-bold tracking-[-0.04em]">soundwave</span>
         </Link>
-        <Link href="/sounds" className="text-[12px] text-[#8b8b95] transition-colors hover:text-[#0b0b0f]">
+        <Link href="/sounds" className="text-[12px] text-faint transition-colors hover:text-ink">
           先逛逛采样库 →</Link>
       </div>
-      <div className="grid overflow-hidden rounded-[14px] border border-line bg-white lg:grid-cols-2">
+      <div className="grid overflow-hidden rounded-[14px] border border-line bg-card lg:grid-cols-2">
         <div className="relative hidden min-h-[560px] lg:block">
           <Image src="/assets/cover-lofi.jpg" alt="深夜的唱机" fill priority sizes="50vw" className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
@@ -77,7 +77,7 @@ export function LoginPage() {
 
         <div className="flex items-center justify-center px-5 py-10 md:px-12">
           <div className="w-full max-w-sm">
-            <p className="text-[12px] font-semibold tracking-wider text-coral">
+            <p className="text-[12px] font-semibold tracking-wider text-accent-ink">
               {mode === "login" ? "欢迎回来" : "加入采样社区"}
             </p>
 
@@ -120,7 +120,7 @@ export function LoginPage() {
                         setCode("");
                       }}
                       className={`flex-1 rounded-full py-2 text-[14px] font-semibold transition-colors ${
-                        mode === tab.id ? "bg-coral text-[#ffffff] shadow-sm" : "text-muted"
+                        mode === tab.id ? "bg-coral text-white shadow-sm" : "text-muted"
                       }`}
                     >
                       {tab.label}
@@ -173,7 +173,7 @@ export function LoginPage() {
                     </label>
                   )}
 
-                  {error && <p className="rounded-[6px] bg-coral-soft px-3 py-2 text-[13px] text-coral">{error}</p>}
+                  {error && <p className="rounded-[6px] bg-coral-soft px-3 py-2 text-[13px] text-accent-ink">{error}</p>}
 
                   <button type="submit" disabled={submitting || !hydrated || (mode === "register" && codeSent && !code.trim())} className="btn btn-coral w-full">
                     {submitting ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}

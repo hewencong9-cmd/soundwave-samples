@@ -4,12 +4,7 @@ import { MEMBER_COOKIE, verifyClaims } from "@/lib/membership-cookie";
 import { SID_COOKIE } from "@/lib/session";
 import { queryOrdersByMarker } from "@/lib/afdian-api";
 import { ACCOUNT_COOKIE, readAccountMarker } from "@/lib/account";
-import {
-  claimOrder,
-  readMembership,
-  saveMembership,
-  type MembershipRecord,
-} from "@/lib/membership-store";
+import { applyOrder, readMembership, type MembershipRecord } from "@/lib/membership-store";
 
 export const REMARK_PREFIX = "sw-";
 const REMARK_PATTERN = /sw-([a-f0-9]{32})/i;
@@ -99,12 +94,9 @@ export async function resolveMembership(): Promise<ActiveMembership | null> {
     const claims = verifyClaims(store.get(MEMBER_COOKIE)?.value, sid);
     if (claims) candidates.push(claims);
 
-    try {
-      const stored = await getActiveMembership(sid);
-      if (stored) candidates.push(stored);
-    } catch {
-      // 未配置存储时忽略
-    }
+    // 存储配置缺失时直接抛错，由接口返回明确的 503，避免静默当成非会员
+    const stored = await getActiveMembership(sid);
+    if (stored) candidates.push(stored);
   }
 
   const markers: string[] = [];
@@ -135,23 +127,5 @@ export interface ApplyOrderInput {
 
 /** 订单入账：同一订单只处理一次，续费时在原到期时间上顺延 */
 export async function applyPaidOrder(input: ApplyOrderInput): Promise<MembershipRecord | null> {
-  const firstTime = await claimOrder(input.orderNo);
-  if (!firstTime) return null;
-
-  const months = Math.min(Math.max(input.months || 1, 1), 36);
-  const current = await readMembership(input.sid);
-  const now = new Date();
-  const base =
-    current && new Date(current.expiresAt).getTime() > now.getTime() ? new Date(current.expiresAt) : now;
-
-  const record: MembershipRecord = {
-    sid: input.sid,
-    planId: input.planId,
-    orderNo: input.orderNo,
-    months,
-    expiresAt: addMonths(base, months).toISOString(),
-    updatedAt: now.toISOString(),
-  };
-  await saveMembership(record);
-  return record;
+  return applyOrder(input);
 }

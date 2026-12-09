@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAfdianPlanId } from "@/lib/plans";
 import { applyPaidOrder, extractSidFromRemark } from "@/lib/membership";
+import { isStorageConfigError } from "@/lib/cloudbase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ const OK = () => NextResponse.json({ ec: 200, em: "" });
  * 爱发电只检查返回 JSON 里的 ec 是否为 200。
  */
 export async function POST(request: NextRequest) {
-  const secret = process.env.AFDIAN_WEBHOOK_KEY;
+  const secret = process.env.AFDIAN_WEBHOOK_KEY || process.env.APP_AFDIAN_HOOK;
   if (!secret) {
     return NextResponse.json({ ec: 500, em: "missing AFDIAN_WEBHOOK_KEY" }, { status: 500 });
   }
@@ -60,7 +61,10 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("[afdian-webhook] 保存会员状态失败", error);
-    return NextResponse.json({ ec: 500, em: "storage error" }, { status: 500 });
+    return NextResponse.json(
+      { ec: 500, em: isStorageConfigError(error) ? error.message : "storage error" },
+      { status: 500 }
+    );
   }
 
   return OK();

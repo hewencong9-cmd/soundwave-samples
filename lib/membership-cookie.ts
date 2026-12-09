@@ -10,7 +10,13 @@ export interface MemberClaims {
 }
 
 function getSecret(): string {
-  return process.env.MEMBERSHIP_SECRET || process.env.AFDIAN_WEBHOOK_KEY || "";
+  return (
+    process.env.MEMBERSHIP_SECRET ||
+    process.env.APP_MEMBER_SIGN_KEY ||
+    process.env.AFDIAN_WEBHOOK_KEY ||
+    process.env.APP_AFDIAN_HOOK ||
+    ""
+  );
 }
 
 function sign(body: string): string {

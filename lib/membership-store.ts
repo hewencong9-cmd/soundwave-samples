@@ -1,5 +1,25 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import {
+  MEMBERSHIP_COLLECTION,
+  ORDER_COLLECTION,
+  TRANSACTION_RETRIES,
+  ensureStorageCollections,
+  getServerDatabase,
+  readOptionalDocument,
+  resolveStorageMode,
+  type DbDocumentRef,
+} from "@/lib/cloudbase/server";
+
+/**
+ * 会员状态与订单去重的服务端存储。
+ *
+ * - 线上：CloudBase 云数据库
+ *   - sw_members：文档 ID = sid，保存会员到期时间
+ *   - sw_orders：文档 ID = 订单号，利用唯一主键做幂等去重
+ *   入账与去重在同一事务内完成，重复回调不会重复延长会员。
+ * - 本地：仅当显式设置 SOUNDWAVE_STORAGE=file 时使用 .data/memberships.json。
+ */
 
 export interface MembershipRecord {
   sid: string;
@@ -10,12 +30,12 @@ export interface MembershipRecord {
   updatedAt: string;
 }
 
-const KV_URL = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").replace(/\/+$/, "");
-const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
-const useKv = Boolean(KV_URL && KV_TOKEN);
-
-const MEMBER_KEY = (sid: string) => `sw:member:${sid}`;
-const ORDER_KEY = (orderNo: string) => `sw:order:${orderNo}`;
+export interface ApplyOrderInput {
+  sid: string;
+  planId: string;
+  orderNo: string;
+  months: number;
+}
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "memberships.json");
@@ -25,19 +45,47 @@ interface FileShape {
   orders: Record<string, number>;
 }
 
-async function kvPipeline(commands: unknown[][]): Promise<unknown[]> {
-  const response = await fetch(`${KV_URL}/pipeline`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${KV_TOKEN}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(commands),
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error(`会员存储请求失败：${response.status}`);
-  const data = (await response.json()) as unknown;
-  return Array.isArray(data) ? data : [data];
+function normalizeRecord(doc: Record<string, unknown>, sid: string): MembershipRecord {
+  return {
+    sid: typeof doc.sid === "string" && doc.sid ? doc.sid : sid,
+    planId: typeof doc.planId === "string" ? doc.planId : "",
+    orderNo: typeof doc.orderNo === "string" ? doc.orderNo : "",
+    months: Math.max(1, Math.min(36, Number(doc.months) || 1)),
+    expiresAt: typeof doc.expiresAt === "string" ? doc.expiresAt : new Date(0).toISOString(),
+    updatedAt: typeof doc.updatedAt === "string" ? doc.updatedAt : new Date(0).toISOString(),
+  };
+}
+
+function addMonths(base: Date, months: number): Date {
+  const next = new Date(base);
+  next.setMonth(next.getMonth() + months);
+  return next;
+}
+
+/** 续费时在原到期时间上顺延；已过期则从现在开始 */
+function buildRecord(current: MembershipRecord | null, input: ApplyOrderInput, now: Date): MembershipRecord {
+  const months = Math.min(Math.max(Math.floor(input.months) || 1, 1), 36);
+  const currentExpires = current ? Date.parse(current.expiresAt) : Number.NaN;
+  const base = Number.isFinite(currentExpires) && currentExpires > now.getTime() ? new Date(currentExpires) : now;
+  return {
+    sid: input.sid,
+    planId: input.planId,
+    orderNo: input.orderNo,
+    months,
+    expiresAt: addMonths(base, months).toISOString(),
+    updatedAt: now.toISOString(),
+  };
+}
+
+function storedFields(record: MembershipRecord): Record<string, unknown> {
+  return {
+    sid: record.sid,
+    planId: record.planId,
+    orderNo: record.orderNo,
+    months: record.months,
+    expiresAt: record.expiresAt,
+    updatedAt: record.updatedAt,
+  };
 }
 
 async function readFileStore(): Promise<FileShape> {
@@ -55,51 +103,77 @@ async function writeFileStore(data: FileShape): Promise<void> {
   await fs.writeFile(DATA_FILE, JSON.stringify(data, null, 2), "utf8");
 }
 
-function requireStorage(): void {
-  if (useKv) return;
-  if (process.env.VERCEL) {
-    throw new Error("线上环境需要配置 KV_REST_API_URL 与 KV_REST_API_TOKEN 才能保存会员状态");
-  }
+let fileQueue: Promise<unknown> = Promise.resolve();
+
+function withFileLock<T>(task: () => Promise<T>): Promise<T> {
+  const run = fileQueue.then(task, task);
+  fileQueue = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
 }
 
 export async function readMembership(sid: string): Promise<MembershipRecord | null> {
-  requireStorage();
-  if (useKv) {
-    const [entry] = await kvPipeline([["GET", MEMBER_KEY(sid)]]);
-    const value = (entry as { result?: string | null } | undefined)?.result;
-    if (!value) return null;
-    try {
-      return JSON.parse(value) as MembershipRecord;
-    } catch {
-      return null;
+  const mode = resolveStorageMode();
+  if (mode === "file") {
+    const store = await readFileStore();
+    return store.members[sid] ?? null;
+  }
+
+  const db = await getServerDatabase();
+  await ensureStorageCollections(db);
+  const ref: DbDocumentRef = db.collection(MEMBERSHIP_COLLECTION).doc(sid);
+  const doc = await readOptionalDocument(ref);
+  return doc ? normalizeRecord(doc, sid) : null;
+}
+
+/**
+ * 订单入账：claim 订单号与延长会员在同一事务里完成。
+ * 返回 null 表示这笔订单已经处理过（重复回调），不会重复延长会员。
+ */
+export async function applyOrder(input: ApplyOrderInput): Promise<MembershipRecord | null> {
+  const mode = resolveStorageMode();
+  const now = new Date();
+
+  if (mode === "file") {
+    return withFileLock(async () => {
+      const store = await readFileStore();
+      if (store.orders[input.orderNo]) return null;
+      const record = buildRecord(store.members[input.sid] ?? null, input, now);
+      store.orders[input.orderNo] = now.getTime();
+      store.members[input.sid] = record;
+      await writeFileStore(store);
+      return record;
+    });
+  }
+
+  const db = await getServerDatabase();
+  await ensureStorageCollections(db);
+
+  return db.runTransaction(async (transaction) => {
+    const orderRef = transaction.collection(ORDER_COLLECTION).doc(input.orderNo);
+    const claimed = await readOptionalDocument(orderRef);
+    if (claimed) return null;
+
+    const memberRef = transaction.collection(MEMBERSHIP_COLLECTION).doc(input.sid);
+    const existing = await readOptionalDocument(memberRef);
+    const record = buildRecord(existing ? normalizeRecord(existing, input.sid) : null, input, now);
+
+    await orderRef.create({
+      orderNo: input.orderNo,
+      sid: input.sid,
+      planId: input.planId,
+      createdAt: now.toISOString(),
+    });
+
+    const fields = storedFields(record);
+    if (existing) {
+      await memberRef.update(fields);
+    } else {
+      await memberRef.create(fields);
     }
-  }
-  const store = await readFileStore();
-  return store.members[sid] ?? null;
-}
 
-export async function saveMembership(record: MembershipRecord): Promise<void> {
-  requireStorage();
-  const ttl = Math.max(3600, Math.ceil((new Date(record.expiresAt).getTime() - Date.now()) / 1000) + 86400);
-  if (useKv) {
-    await kvPipeline([["SET", MEMBER_KEY(record.sid), JSON.stringify(record), "EX", ttl]]);
-    return;
-  }
-  const store = await readFileStore();
-  store.members[record.sid] = record;
-  await writeFileStore(store);
-}
-
-/** 同一笔订单只入账一次，返回 true 表示首次处理 */
-export async function claimOrder(orderNo: string): Promise<boolean> {
-  requireStorage();
-  if (useKv) {
-    const [entry] = await kvPipeline([["SET", ORDER_KEY(orderNo), "1", "NX", "EX", 60 * 60 * 24 * 30]]);
-    return (entry as { result?: string | null } | undefined)?.result === "OK";
-  }
-  const store = await readFileStore();
-  if (store.orders[orderNo]) return false;
-  store.orders[orderNo] = Date.now();
-  await writeFileStore(store);
-  return true;
+    return record;
+  }, TRANSACTION_RETRIES);
 }

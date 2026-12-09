@@ -7,6 +7,7 @@ import { formatCNY, plans, type PlanId } from "@/lib/plans";
 import { samples } from "@/lib/data";
 import { AFDIAN_READY } from "@/lib/afdian";
 import { SiteFooter } from "@/components/SiteFooter";
+import { QuotaCard } from "@/components/QuotaCard";
 import { useMembershipStore } from "@/stores/membershipStore";
 
 function SubscribeButton({
@@ -32,7 +33,7 @@ function SubscribeButton({
 const steps = [
   { title: "订阅会员", note: "按月订阅，在爱发电完成开通。" },
   { title: "在爱发电付款", note: "支持微信、支付宝，付款与发票由爱发电提供。" },
-  { title: "下载会员采样", note: "回到爱发电查看会员内容，或按页面提示下载。" },
+  { title: "下载会员采样", note: "回到本站下载，每月 45 次额度，已下载永久可用。" },
 ];
 
 const faqs = [
@@ -45,6 +46,16 @@ const faqs = [
     question: "免费采样和会员采样有什么区别？",
     answer:
       "免费采样无需登录，直接在本站下载。会员采样需要爱发电会员，点击会员采样会跳转到爱发电解锁。",
+  },
+  {
+    question: "每月 45 次下载怎么计算？",
+    answer:
+      "1 次额度可下载 1 条采样；整包按包内新增条数 × 0.7 四舍五入扣减（例如 46 条扣 32 次）。同一条采样重复下载不重复扣减，试听和查看波形不消耗额度。",
+  },
+  {
+    question: "额度用完了怎么办？",
+    answer:
+      "每月 1 日重置，未用完的额度可滚存至下月，累计上限 90 次。用完后可以等下次重置，或留意即将上线的加量包与单包买断。已下载的采样永久可用，随时可以重新下载。",
   },
   {
     question: "可以随时取消会员吗？",
@@ -73,32 +84,32 @@ export function PricingPage() {
       <div className="mx-auto max-w-[1500px] px-4 pb-16 pt-5 md:px-6 lg:px-7">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[12px] font-semibold tracking-[0.16em] text-[#1d4ed8]">订阅</p>
+            <p className="text-[12px] font-semibold tracking-[0.16em] text-accent-ink">订阅</p>
             <h1 className="mt-1 text-[30px] font-bold leading-tight tracking-[-0.04em] md:text-[36px]">订阅会员，解锁全部采样</h1>
-            <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[#74747d]">
-              免费采样直接下载；订阅会员后下载全部会员采样。本站不收款，付款、发票与会员管理都在爱发电完成。</p>
+            <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-muted">
+              免费采样直接下载；订阅会员后全库试听、每月 45 次下载，已下载的采样永久可用。本站不收款，付款、发票与会员管理都在爱发电完成。</p>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {["会员采样无限下载", "微信 / 支付宝", "随时取消"].map((tag) => (
-              <span key={tag} className="rounded-full bg-white px-2.5 py-1 text-[12px] text-[#3f3f46] ring-1 ring-[#e6e6ea]">
+            {["每月 45 次下载", "已下载永久可用", "微信 / 支付宝", "随时取消"].map((tag) => (
+              <span key={tag} className="rounded-full bg-card px-2.5 py-1 text-[12px] text-soft ring-1 ring-line">
                 {tag}
               </span>
             ))}
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2 rounded-[10px] border border-[#e6e6ea] bg-white px-4 py-3 text-[13px] text-[#3f3f46]">
-          <span className="rounded-full bg-[#eef3ff] px-2.5 py-1 text-[11px] font-semibold text-[#1d4ed8]">按月订阅</span>
+        <div className="mt-5 flex flex-wrap items-center gap-2 rounded-[10px] border border-line bg-card px-4 py-3 text-[13px] text-soft">
+          <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent-ink">按月订阅</span>
           <span>会员在爱发电按月自动续费，随时可以取消；本站不直接收款。</span>
           {isMember && (
-            <span className="ml-auto rounded-full bg-[#1d4ed8] px-2.5 py-1 text-[11px] font-semibold text-white">
+            <span className="ml-auto rounded-full bg-accent-strong px-2.5 py-1 text-[11px] font-semibold text-white">
               会员已解锁{expiresText ? ` · 至 ${expiresText}` : ""}
             </span>
           )}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[10px] border border-[#e6e6ea] bg-[#eef3ff] px-4 py-3 text-[13px] text-[#3f3f46]">
-          <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1d4ed8]">免费采样</span>
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[10px] border border-line bg-accent-soft px-4 py-3 text-[13px] text-soft">
+          <span className="rounded-full bg-card px-2.5 py-1 text-[11px] font-semibold text-accent-ink">免费采样</span>
           <span>现有 {samples.filter((sample) => sample.free).length} 段采样无需开通会员，直接下载。</span>
         </div>
 
@@ -108,26 +119,26 @@ export function PricingPage() {
               <div
                 key={plan.id}
                 className={`flex flex-col rounded-[10px] border p-5 shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition-all hover:-translate-y-0.5 ${
-                  plan.highlighted ? "border-[#2563eb] bg-[#f5f8ff] shadow-[0_16px_40px_rgba(37,99,235,0.10)]" : "border-[#e6e6ea] bg-white"
+                  plan.highlighted ? "border-accent bg-accent-softer shadow-[0_16px_40px_rgba(37,99,235,0.10)]" : "border-line bg-card"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-[20px] font-semibold">{plan.name}</h2>
-                    <p className="mt-1 text-[13px] text-[#74747d]">{plan.tagline}</p>
+                    <p className="mt-1 text-[13px] text-muted">{plan.tagline}</p>
                   </div>
                 </div>
 
                 <div className="mt-5 flex items-baseline gap-1">
                   <span className="text-[38px] font-bold leading-none tracking-[-0.04em]">{formatCNY(plan.price)}</span>
-                  <span className="text-[13px] text-[#74747d]">/ 月</span>
+                  <span className="text-[13px] text-muted">/ 月</span>
                 </div>
-                <p className="mt-1.5 text-[12px] text-[#74747d]">按月支付，随时取消。</p>
+                <p className="mt-1.5 text-[12px] text-muted">按月支付，随时取消。</p>
 
-                <ul className="mt-5 flex-1 space-y-2.5 border-t border-[#e6e6ea] pt-4">
+                <ul className="mt-5 flex-1 space-y-2.5 border-t border-line pt-4">
                   {plan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2 text-[14px] text-[#3f3f46]">
-                      <Check className="mt-0.5 size-3.5 shrink-0 text-[#1d4ed8]" />
+                    <li key={feature} className="flex items-start gap-2 text-[14px] text-soft">
+                      <Check className="mt-0.5 size-3.5 shrink-0 text-accent-ink" />
                       {feature}
                     </li>
                   ))}
@@ -141,40 +152,44 @@ export function PricingPage() {
           })}
         </div>
 
-        <p className="mt-3 text-[10.5px] text-[#74747d]">价格以爱发电页面为准；本站仅做展示，不直接收款。</p>
+        <div className="mx-auto mt-4 max-w-[520px]">
+          <QuotaCard />
+        </div>
 
-        <div className="mt-8 grid gap-4 rounded-[10px] border border-[#e6e6ea] bg-white p-5 md:grid-cols-3">
+        <p className="mt-3 text-[10.5px] text-muted">价格以爱发电页面为准；本站仅做展示，不直接收款。</p>
+
+        <div className="mt-8 grid gap-4 rounded-[10px] border border-line bg-card p-5 md:grid-cols-3">
           {steps.map((step, index) => (
-            <div key={step.title} className="border-t border-[#e6e6ea] pt-3 first:border-t-0 first:pt-0 md:border-l md:border-t-0 md:pl-5 md:pt-0 md:first:border-l-0 md:first:pl-0">
-              <span className="text-[12px] text-[#9a9aa3]">{String(index + 1).padStart(2, "0")}</span>
+            <div key={step.title} className="border-t border-line pt-3 first:border-t-0 first:pt-0 md:border-l md:border-t-0 md:pl-5 md:pt-0 md:first:border-l-0 md:first:pl-0">
+              <span className="text-[12px] text-faint">{String(index + 1).padStart(2, "0")}</span>
               <h3 className="mt-1 text-[15px] font-semibold">{step.title}</h3>
-              <p className="mt-1 text-[13px] leading-relaxed text-[#74747d]">{step.note}</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-muted">{step.note}</p>
             </div>
           ))}
         </div>
 
         <div className="mt-10 grid gap-6 lg:grid-cols-[280px_1fr]">
           <div>
-            <p className="text-[12px] font-semibold tracking-[0.16em] text-[#1d4ed8]">常见问题</p>
+            <p className="text-[12px] font-semibold tracking-[0.16em] text-accent-ink">常见问题</p>
             <h2 className="mt-1.5 text-[24px] font-bold">你可能想知道</h2>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#74747d]">会员问题请联系爱发电页面上的客服入口。</p>
+            <p className="mt-2 text-[13px] leading-relaxed text-muted">会员问题请联系爱发电页面上的客服入口。</p>
           </div>
           <div>
             {faqs.map((faq, index) => {
               const open = openFaq === index;
               return (
-                <div key={faq.question} className="border-t border-[#e6e6ea] last:border-b">
+                <div key={faq.question} className="border-t border-line last:border-b">
                   <button
                     onClick={() => setOpenFaq(open ? null : index)}
                     className="flex w-full items-center justify-between gap-4 py-4 text-left"
                     aria-expanded={open}
                   >
                     <span className="text-[15px] font-semibold">{faq.question}</span>
-                    {open ? <Minus className="size-4 shrink-0 text-[#1d4ed8]" /> : <Plus className="size-4 shrink-0 text-[#74747d]" />}
+                    {open ? <Minus className="size-4 shrink-0 text-accent-ink" /> : <Plus className="size-4 shrink-0 text-muted" />}
                   </button>
                   <div className={`grid transition-all duration-300 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                     <div className="overflow-hidden">
-                      <p className="max-w-2xl pb-4 text-[14px] leading-relaxed text-[#74747d]">{faq.answer}</p>
+                      <p className="max-w-2xl pb-4 text-[14px] leading-relaxed text-muted">{faq.answer}</p>
                     </div>
                   </div>
                 </div>
@@ -183,10 +198,10 @@ export function PricingPage() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center rounded-[10px] border border-[#e6e6ea] bg-white px-6 py-10 text-center">
-          <p className="text-[12px] font-semibold tracking-[0.16em] text-[#1d4ed8]">随时开始</p>
+        <div className="mt-10 flex flex-col items-center rounded-[10px] border border-line bg-card px-6 py-10 text-center">
+          <p className="text-[12px] font-semibold tracking-[0.16em] text-accent-ink">随时开始</p>
           <h2 className="mt-2 text-[24px] font-bold">先试听，再决定。</h2>
-          <p className="mt-2 text-[14px] text-[#74747d]">免费采样直接下载，订阅会员在爱发电完成。</p>
+          <p className="mt-2 text-[14px] text-muted">免费采样直接下载，订阅会员在爱发电完成。</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Link href="/sounds" className="btn btn-line">
               浏览免费采样

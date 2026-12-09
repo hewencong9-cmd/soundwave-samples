@@ -23,6 +23,8 @@ interface VerifyOtp {
 }
 
 export interface CloudbaseAuth {
+  /** 当前登录用户，CloudBase 身份认证在客户端直接提供该字段 */
+  currentUser?: CloudbaseUser | null;
   getSession(): Promise<{ data: { session: CloudbaseSession | null }; error: { message: string } | null }>;
   signUp(params: { email: string; password: string }): Promise<{
     data?: { verifyOtp?: VerifyOtp };

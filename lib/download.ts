@@ -1,12 +1,7 @@
 import type { Sample } from "@/lib/data";
+import { requestDownload, type DownloadResult } from "@/lib/download-client";
 
-/** 触发浏览器下载。真实项目应改为服务端鉴权后的临时下载地址。 */
-export function downloadSample(sample: Sample): void {
-  const link = document.createElement("a");
-  link.href = sample.audioUrl;
-  link.download = `${sample.title}.wav`;
-  link.rel = "noopener";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
+/** 申请单条采样下载：服务端校验会员并扣减额度后返回签名链接 */
+export function downloadSample(sample: Sample): Promise<DownloadResult> {
+  return requestDownload({ kind: "sample", id: sample.id });
 }

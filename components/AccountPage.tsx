@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, Check, Heart, Loader2, Pause, Play, Trash2, Upload } from "lucide-react";
 import { samples } from "@/lib/data";
+import { toEnglishGenre } from "@/lib/genres";
 import { getPlanByAfdianId } from "@/lib/plans";
 import { AFDIAN_MEMBER_URL } from "@/lib/afdian";
 import { useAuthStore } from "@/stores/authStore";
@@ -13,7 +14,9 @@ import { useMembershipStore } from "@/stores/membershipStore";
 import { useCollectionStore } from "@/stores/collectionStore";
 import { usePlayerStore } from "@/stores/playerStore";
 import { SoundCard } from "@/components/SoundCard";
+import { QuotaCard } from "@/components/QuotaCard";
 import { SiteFooter } from "@/components/SiteFooter";
+import { AdminBadge } from "@/components/AdminBadge";
 import { useAdmin } from "@/lib/useAdmin";
 
 type Tab = "favorites" | "uploads" | "billing";
@@ -106,8 +109,8 @@ export function AccountPage() {
     return (
       <>
         <div className="mx-auto max-w-[900px] px-5 pb-16 pt-5 md:px-8">
-          <div className="rounded-[14px] border border-line bg-white p-7 text-center md:p-12">
-            <p className="text-[13px] font-semibold tracking-wider text-coral">我的档案</p>
+          <div className="rounded-[14px] border border-line bg-card p-7 text-center md:p-12">
+            <p className="text-[13px] font-semibold tracking-wider text-accent-ink">我的档案</p>
             <h1 className="mt-2 text-[30px] font-bold leading-tight md:text-[34px]">登录后查看你的档案</h1>
             <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed text-muted">
               收藏、下载与订阅记录都会保存在你的账户下。登录后，未登录时收藏的声音也会自动合并进来。</p>
@@ -126,11 +129,11 @@ export function AccountPage() {
   }
 
   return (
-    <div className="bg-[#f8f9fb]">
+    <div className="bg-app">
       <div className="mx-auto max-w-[1280px] px-5 pb-16 pt-5 md:px-8">
-        <p className="text-[13px] font-semibold tracking-wider text-coral">我的档案</p>
+        <p className="text-[13px] font-semibold tracking-wider text-accent-ink">我的档案</p>
 
-        <div className="mt-3 rounded-[14px] border border-line bg-white p-4 md:p-5">
+        <div className="mt-3 rounded-[14px] border border-line bg-card p-4 md:p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-coral text-[22px] font-bold text-white">
@@ -141,7 +144,7 @@ export function AccountPage() {
                 {user.email && <p className="mt-0.5 text-[13px] text-muted">{user.email}</p>}
                 <div className="mt-0.5 flex items-center gap-3">
                   <p className="text-[12px] text-muted">加入于 {formatDate(user.createdAt)}</p>
-                  <button onClick={() => void logout()} className="text-[12px] font-semibold text-coral hover:underline">
+                  <button onClick={() => void logout()} className="text-[12px] font-semibold text-accent-ink hover:underline">
                     退出登录</button>
                 </div>
               </div>
@@ -155,7 +158,10 @@ export function AccountPage() {
               {admin && (
                 <div>
                   <p className="text-[22px] font-bold leading-none">{uploads.length}</p>
-                  <p className="mt-1 text-[12px] text-muted">上传</p>
+                  <p className="mt-1 flex items-center gap-1 text-[12px] text-muted">
+                    上传
+                    <AdminBadge />
+                  </p>
                 </div>
               )}
               <div>
@@ -171,9 +177,10 @@ export function AccountPage() {
                 key={item.id}
                 href={`/account?tab=${item.id}`}
                 className={`rounded-full px-3.5 py-2 text-[11.5px] font-semibold transition-colors ${
-                  tab === item.id ? "bg-coral text-[#ffffff]" : "bg-paper text-ink-soft hover:text-ink"
+                  tab === item.id ? "bg-coral text-white" : "bg-paper text-ink-soft hover:text-ink"
                 }`}
               >
+                {item.id === "uploads" && <AdminBadge className="mr-1" />}
                 {item.label}
                 {item.id === "favorites" && <span className="ml-1 text-[11px] opacity-65">{favorites.length}</span>}
                 {item.id === "uploads" && <span className="ml-1 text-[11px] opacity-65">{uploads.length}</span>}
@@ -185,7 +192,7 @@ export function AccountPage() {
         {admin && newlyUploaded && (
           <div className="mt-3 flex items-center justify-between gap-3 rounded-[10px] border-l-2 border-coral bg-coral-soft px-4 py-2.5">
             <p className="flex items-center gap-2 text-[13px] text-ink-soft">
-              <Check className="size-4 text-coral" />
+              <Check className="size-4 text-accent-ink" />
               采样已保存，并已出现在采样库中。</p>
             <button onClick={() => setNewlyUploaded(false)} className="text-[12px] text-muted hover:text-ink">
               关闭
@@ -204,7 +211,7 @@ export function AccountPage() {
                       setPlaylist(favoriteSamples);
                       setCurrentSound(favoriteSamples[0]);
                     }}
-                    className="flex items-center gap-1.5 text-[13px] font-semibold text-ink hover:text-coral"
+                    className="flex items-center gap-1.5 text-[13px] font-semibold text-ink hover:text-accent-ink"
                   >
                     <Play className="size-3.5" fill="currentColor" />
                     播放收藏
@@ -217,7 +224,7 @@ export function AccountPage() {
                 </div>
               </>
             ) : (
-              <div className="rounded-[14px] border border-dashed border-line bg-white py-16 text-center">
+              <div className="rounded-[14px] border border-dashed border-line bg-card py-16 text-center">
                 <Heart className="mx-auto size-6 text-muted" />
                 <p className="mt-3 text-[18px] font-semibold">还没有收藏任何声音</p>
                 <p className="mt-1 text-[13px] text-muted">在采样卡片右下角点一下心形，它就会留在这里。</p>
@@ -230,7 +237,7 @@ export function AccountPage() {
         {tab === "uploads" && (
           <div className="mt-5">
             {uploads.length > 0 ? (
-              <div className="overflow-hidden rounded-[14px] border border-line bg-white">
+              <div className="overflow-hidden rounded-[14px] border border-line bg-card">
                 {uploads.map((upload) => {
                   const active = currentSound?.id === upload.id;
                   return (
@@ -241,11 +248,11 @@ export function AccountPage() {
                       <div className="min-w-0 flex-1 basis-40">
                         <p className="truncate text-[15px] font-semibold">{upload.title}</p>
                         <p className="mt-0.5 truncate text-[12px] text-muted">
-                          {upload.pack} · {upload.genre} · 每分钟 {upload.bpm} 拍 · {upload.type}
+                          {upload.pack} · {toEnglishGenre(upload.genre) || "—"} · 每分钟 {upload.bpm} 拍 · {upload.type}
                         </p>
                       </div>
                       <div className="ml-auto flex items-center gap-2.5">
-                        <span className="rounded-full bg-[#eef3ff] px-2 py-0.5 text-[11px] font-semibold text-[#1d4ed8]">
+                        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-ink">
                           {upload.free ? "免费" : "会员"}
                         </span>
                         <button
@@ -274,7 +281,7 @@ export function AccountPage() {
                                 await removeUpload(upload.id);
                                 setConfirmDelete(null);
                               }}
-                              className="text-[12px] font-semibold text-coral"
+                              className="text-[12px] font-semibold text-accent-ink"
                             >
                               确认删除
                             </button>
@@ -283,9 +290,11 @@ export function AccountPage() {
                         ) : (
                           <button
                             onClick={() => setConfirmDelete(upload.id)}
-                            aria-label="删除上传"
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:border-coral hover:text-coral"
+                            aria-label="删除上传（仅管理员可用）"
+                            title="仅管理员可用"
+                            className="relative flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:border-coral hover:text-accent-ink"
                           >
+                            <AdminBadge className="absolute -right-1.5 -top-1.5" />
                             <Trash2 className="size-3.5" />
                           </button>
                         )}
@@ -295,11 +304,14 @@ export function AccountPage() {
                 })}
               </div>
             ) : (
-              <div className="rounded-[14px] border border-dashed border-line bg-white py-16 text-center">
+              <div className="rounded-[14px] border border-dashed border-line bg-card py-16 text-center">
                 <Upload className="mx-auto size-6 text-muted" />
                 <p className="mt-3 text-[18px] font-semibold">还没有上传采样</p>
                 <p className="mt-1 text-[13px] text-muted">上传一段声音，它会出现在采样库和这里。</p>
-                <Link href="/upload" className="btn btn-coral mt-5">上传采样</Link>
+                <Link href="/upload" title="仅管理员可用" className="btn btn-coral mt-5">
+                  <AdminBadge className="mr-1" />
+                  上传采样
+                </Link>
               </div>
             )}
           </div>
@@ -310,13 +322,13 @@ export function AccountPage() {
             <div className="min-w-0">
               <p className="mb-2 text-[12px] text-muted">当前订阅</p>
               {member ? (
-                <div className="rounded-[14px] border border-line bg-white p-4">
+                <div className="rounded-[14px] border border-line bg-card p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="text-[22px] font-bold">{memberPlan?.name ?? "会员"}</h2>
-                      <p className="mt-0.5 text-[12px] text-muted">会员权益已生效，可下载全部会员采样</p>
+                      <p className="mt-0.5 text-[12px] text-muted">全库试听，每月 45 次下载，已下载永久可用</p>
                     </div>
-                    <span className="rounded-full bg-coral-soft px-2 py-1 text-[11px] font-semibold text-coral">生效中</span>
+                    <span className="rounded-full bg-coral-soft px-2 py-1 text-[11px] font-semibold text-accent-ink">生效中</span>
                   </div>
                   <dl className="mt-4 space-y-2 border-t border-line pt-3 text-[13px]">
                     <div className="flex justify-between"><dt className="text-muted">有效期至</dt><dd>{expiresAt ? formatDate(expiresAt) : "—"}</dd></div>
@@ -325,17 +337,20 @@ export function AccountPage() {
                   <button onClick={() => void refresh()} className="mt-3 text-[12px] text-muted underline">刷新会员状态</button>
                 </div>
               ) : (
-                <div className="rounded-[14px] border border-dashed border-line bg-white p-5">
+                <div className="rounded-[14px] border border-dashed border-line bg-card p-5">
                   <p className="text-[18px] font-semibold">目前没有生效中的订阅</p>
-                  <p className="mt-1 text-[13px] leading-relaxed text-muted">订阅后可以无限下载采样包，并获得免版税商用授权。</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-muted">订阅后全库试听、每月 45 次下载，已下载的采样永久可用。</p>
                   <Link href="/pricing" className="btn btn-coral mt-4 !h-9 !text-[13px]">查看方案</Link>
                 </div>
               )}
+
+              <p className="mb-2 mt-4 text-[12px] text-muted">下载额度</p>
+              <QuotaCard />
             </div>
 
             <div className="min-w-0">
               <p className="mb-2 text-[12px] text-muted">订单与续费</p>
-              <div className="rounded-[14px] border border-line bg-white p-4 text-[13px] leading-relaxed text-ink-soft">
+              <div className="rounded-[14px] border border-line bg-card p-4 text-[13px] leading-relaxed text-ink-soft">
                 <p>会员订单、发票与续费都在爱发电管理，本站不保存你的支付信息。</p>
                 <p className="mt-2">付款成功后回到本站会自动解锁；登录同一账号后，换设备也会跟随。</p>
                 <a href={AFDIAN_MEMBER_URL} target="_blank" rel="noreferrer" className="btn btn-line mt-3 !h-9 !text-[13px]">
@@ -344,7 +359,7 @@ export function AccountPage() {
               </div>
 
               <p className="mb-2 mt-4 text-[12px] text-muted">个人资料</p>
-              <form onSubmit={submitNickname} className="mb-3 space-y-2 rounded-[14px] border border-line bg-white p-4">
+              <form onSubmit={submitNickname} className="mb-3 space-y-2 rounded-[14px] border border-line bg-card p-4">
                 <label className="block">
                   <span className="text-[12px] text-muted">昵称</span>
                   <input
@@ -356,14 +371,14 @@ export function AccountPage() {
                     required
                   />
                 </label>
-                {nickMessage && <p className="text-[12px] leading-relaxed text-[#1d4ed8]">{nickMessage}</p>}
+                {nickMessage && <p className="text-[12px] leading-relaxed text-accent-ink">{nickMessage}</p>}
                 <button type="submit" disabled={nickBusy || nick.trim() === user.name} className="btn btn-line !h-9 w-full !text-[13px] disabled:opacity-40">
                   {nickBusy ? "保存中…" : "保存昵称"}
                 </button>
               </form>
 
               <p className="mb-2 mt-4 text-[12px] text-muted">账号安全</p>
-              <form onSubmit={submitPassword} className="space-y-2 rounded-[14px] border border-line bg-white p-4">
+              <form onSubmit={submitPassword} className="space-y-2 rounded-[14px] border border-line bg-card p-4">
                 <label className="block">
                   <span className="text-[12px] text-muted">当前密码</span>
                   <input
@@ -389,7 +404,7 @@ export function AccountPage() {
                   />
                 </label>
                 {pwdMessage && (
-                  <p className={`text-[12px] leading-relaxed ${pwdOk ? "text-[#1d4ed8]" : "text-coral"}`}>{pwdMessage}</p>
+                  <p className={`text-[12px] leading-relaxed ${pwdOk ? "text-accent-ink" : "text-accent-ink"}`}>{pwdMessage}</p>
                 )}
                 <button type="submit" disabled={pwdBusy} className="btn btn-line !h-9 w-full !text-[13px]">
                   {pwdBusy ? "提交中…" : "修改密码"}
