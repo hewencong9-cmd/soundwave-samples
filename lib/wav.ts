@@ -15,7 +15,7 @@ function u32(data: Uint8Array, offset: number): number {
   return (data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16) | (data[offset + 3] << 24)) >>> 0;
 }
 
-function formatLength(seconds: number): string {
+export function formatLength(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds <= 0) return "—";
   const total = Math.max(1, Math.round(seconds));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
@@ -52,9 +52,10 @@ export function analyzeWav(data: Uint8Array): WavAnalysis | null {
 
   if (!dataSize || !dataOffset) return null;
   if (!byteRate) byteRate = sampleRate * channels * Math.max(1, Math.floor(bits / 8));
-  const seconds = byteRate > 0 ? dataSize / byteRate : 0;
-  const frameSize = Math.max(1, channels * Math.max(1, Math.floor(bits / 8)));
+  const bytesPerSample = Math.max(1, Math.floor(bits / 8));
+  const frameSize = Math.max(1, channels * bytesPerSample);
   const totalFrames = Math.floor(dataSize / frameSize);
+  const seconds = byteRate > 0 ? dataSize / byteRate : 0;
   const bars = 48;
   const peaks: number[] = [];
 
@@ -64,19 +65,23 @@ export function analyzeWav(data: Uint8Array): WavAnalysis | null {
     const stride = Math.max(1, Math.floor((end - start) / 240));
     let peak = 0;
     for (let frame = start; frame < end; frame += stride) {
-      const offset = dataOffset + frame * frameSize;
-      if (offset + frameSize > dataOffset + dataSize) break;
-      if (bits === 16) {
-        const value = Math.abs((data[offset] | (data[offset + 1] << 8)) << 16 >> 16);
-        peak = Math.max(peak, value / 32768);
-      } else if (bits === 8) {
-        peak = Math.max(peak, Math.abs(data[offset] - 128) / 128);
-      } else if (bits === 24) {
-        const value = Math.abs((data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16)) << 8 >> 8);
-        peak = Math.max(peak, value / 8388608);
-      } else if (bits === 32) {
-        const value = new DataView(data.buffer, data.byteOffset + offset, 4).getFloat32(0, true);
-        peak = Math.max(peak, Math.min(1, Math.abs(value)));
+      const base = dataOffset + frame * frameSize;
+      // 所有声道一起取峰值，避免右声道为主的素材算出空波形
+      for (let channel = 0; channel < channels; channel += 1) {
+        const offset = base + channel * bytesPerSample;
+        if (offset + bytesPerSample > dataOffset + dataSize) break;
+        if (bits === 16) {
+          const value = Math.abs((data[offset] | (data[offset + 1] << 8)) << 16 >> 16);
+          peak = Math.max(peak, value / 32768);
+        } else if (bits === 8) {
+          peak = Math.max(peak, Math.abs(data[offset] - 128) / 128);
+        } else if (bits === 24) {
+          const value = Math.abs((data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16)) << 8 >> 8);
+          peak = Math.max(peak, value / 8388608);
+        } else if (bits === 32) {
+          const value = new DataView(data.buffer, data.byteOffset + offset, 4).getFloat32(0, true);
+          peak = Math.max(peak, Math.min(1, Math.abs(value)));
+        }
       }
     }
     peaks.push(Math.max(6, Math.round(peak * 100)));

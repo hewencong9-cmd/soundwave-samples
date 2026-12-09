@@ -10,15 +10,15 @@
  *        "slug": "street-drums",
  *        "genre": "鼓组",
  *        "bpm": 74,
- *        "key": "小调",
  *        "price": 5,
  *        "free": false,
  *        "cover": "cover.jpg",
  *        "sourceDir": "E:\\音频采样\\街头鼓组",   // 可选，音频放在外部目录时使用
  *        "samples": [
- *          { "file": "kick-01.wav", "title": "低频鼓 01", "type": "单次", "tags": ["底鼓"] }
+ *          { "file": "kick-01.wav", "title": "低频鼓 01", "type": "单次", "tags": ["底鼓"], "key": "C 小调" }
  *        ]
  *      }
+ *   调性逐条写在 samples[].key 里；识别不到就留空，不提供整包共用的 key。
  *   3. 运行 npm run import:samples
  *   4. npm run build 后重新部署
  *
@@ -123,7 +123,7 @@ function buildEntry(manifest, item, baseDir, usedIds) {
       type: item.type ?? manifest.type ?? "循环",
       genre: item.genre ?? manifest.genre ?? "氛围",
       bpm: Number(item.bpm ?? manifest.bpm ?? 0) || 0,
-      key: item.key ?? manifest.key ?? "无调性",
+      key: item.key ?? "",
       tags: Array.isArray(item.tags) ? item.tags : [],
       length: item.length ?? formatLength(seconds),
       audioUrl: `/audio/${id}${ext}`,
