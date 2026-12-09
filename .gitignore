@@ -44,3 +44,14 @@ next-env.d.ts
 # 本地会员数据
 .data/
 imports/
+
+# 运行时日志
+.next-*.log
+
+# 本地清单备份与回填/核对产物
+data/backups/
+data/reconciliation.json
+data/size-verification.json
+data/bpm-key-*
+data/length-backfill-*
+data/instrument-audio-dryrun.csv
