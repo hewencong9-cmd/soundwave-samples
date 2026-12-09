@@ -6,7 +6,15 @@ export const ADMIN_COOKIE = "sw_admin";
 const TTL_MS = 180 * 24 * 60 * 60 * 1000;
 
 function secret(): string {
-  return process.env.ADMIN_SESSION_SECRET || process.env.MEMBERSHIP_SECRET || process.env.AFDIAN_WEBHOOK_KEY || "";
+  return (
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.APP_ADMIN_SIGN_KEY ||
+    process.env.MEMBERSHIP_SECRET ||
+    process.env.APP_MEMBER_SIGN_KEY ||
+    process.env.AFDIAN_WEBHOOK_KEY ||
+    process.env.APP_AFDIAN_HOOK ||
+    ""
+  );
 }
 
 function authBase(): string {

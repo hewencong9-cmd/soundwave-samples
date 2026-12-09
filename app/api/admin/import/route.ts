@@ -4,6 +4,10 @@ import { NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/admin";
 import { unzipSync } from "fflate";
 import { analyzeWav } from "@/lib/wav";
+import { analyzeMp3 } from "@/lib/mp3";
+import { durationFromAudioBuffer } from "@/lib/audio-duration";
+import { inferKeyFromName } from "@/lib/sample-infer";
+import { classifyInstrumentForImport } from "@/lib/instrument-audio";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,9 +35,13 @@ interface ImportedSample {
   price: number;
   downloads: string;
   description: string;
+  packDescription?: string;
   free: boolean;
   uploaded: boolean;
   waveform?: number[];
+  instrument?: string;
+  /** 上传时的相对目录，用于按目录判定大类 */
+  relativeDir?: string;
 }
 
 function slugify(value: string): string {
@@ -51,6 +59,16 @@ function extOf(name: string): string {
 
 function baseName(name: string): string {
   return path.basename(name).replace(/\.[^.]+$/, "");
+}
+
+/** 取相对路径里的目录部分（统一正斜杠）；纯文件名返回空串 */
+function relativeDirOf(name: string): string {
+  const parts = String(name ?? "")
+    .replace(/\\/g, "/")
+    .split("/")
+    .filter(Boolean);
+  parts.pop();
+  return parts.join("/");
 }
 
 function readStore(): Promise<ImportedSample[]> {
@@ -74,6 +92,22 @@ function isFile(value: FormDataEntryValue | null): value is File {
 }
 
 export async function POST(request: Request) {
+  try {
+    return await handleImport(request);
+  } catch (caught) {
+    console.error("[admin/import] 写入失败", caught);
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "服务器无法写入采样文件：线上部署的文件系统可能只读或为临时目录。请改用下方 manifest 流程，在本地运行 npm run import:samples 后重新部署。",
+      },
+      { status: 500 }
+    );
+  }
+}
+
+async function handleImport(request: Request) {
   if (!(await isAdminRequest())) {
     return NextResponse.json({ ok: false, error: "没有管理员权限" }, { status: 401 });
   }
@@ -138,7 +172,7 @@ export async function POST(request: Request) {
   const slug = slugify(field("slug") || String(manifest.slug ?? "") || pack);
   const genre = field("genre") || String(manifest.genre ?? "") || "氛围";
   const bpm = Number(field("bpm") || manifest.bpm || 0) || 0;
-  const key = field("key") || String(manifest.key ?? "") || "";
+  const packDescription = field("packDescription") || String(manifest.packDescription ?? "") || "";
   const free = field("free") === "1" || Boolean(manifest.free);
 
   const audioEntries = [...entries.entries()].filter(([name]) => AUDIO_EXT.has(extOf(name)));
@@ -151,6 +185,7 @@ export async function POST(request: Request) {
   const existing = await readStore();
   const usedIds = new Set(existing.map((sample) => sample.id));
   const created: ImportedSample[] = [];
+  const lengthFailures: Array<{ title: string; ext: string; reason: string }> = [];
 
   await fs.mkdir(AUDIO_DIR, { recursive: true });
   await fs.mkdir(COVER_DIR, { recursive: true });
@@ -175,12 +210,33 @@ export async function POST(request: Request) {
     usedIds.add(id);
 
     const fileName = `${id}${ext}`;
+    // WAV 读头解析；MP3 用小型 WASM 解码器兜底
+    const analysis = ext === ".wav" ? analyzeWav(data) : ext === ".mp3" ? await analyzeMp3(data) : null;
+    if (ext === ".mp3" && !analysis) {
+      return NextResponse.json(
+        { ok: false, error: `无法解析 MP3 文件「${name}」：文件可能已损坏或不是有效的 MP3，请重新导出后再上传。` },
+        { status: 400 }
+      );
+    }
     await fs.writeFile(path.join(AUDIO_DIR, fileName), data);
     const manifestItem = manifestSamples.find((sample) => path.basename(String(sample.file ?? "")) === path.basename(name));
     const title = String(manifestItem?.title ?? baseName(name)) || baseName(name);
     const bpmFromName = Number(title.match(/(\d{2,3})\s*bpm/i)?.[1] ?? 0);
     const typeFromName = /one[\s-]?shot/i.test(title) ? "单次" : String(manifestItem?.type ?? manifest.type ?? "循环");
-    const analysis = ext === ".wav" ? analyzeWav(data) : null;
+    const serverLength = analysis?.length ?? durationFromAudioBuffer(data, ext)?.length;
+    const length = serverLength || "—";
+    if (length === "—") {
+      lengthFailures.push({ title, ext, reason: "服务端无法从文件头解析时长" });
+    }
+    // 目录 → 文件名 → 音频兜底；MP3 复用 mpg123 解出的 PCM
+    const relativeDir = relativeDirOf(name);
+    const audioSource =
+      ext === ".wav"
+        ? data
+        : ext === ".mp3" && analysis && "pcm" in analysis
+          ? (analysis as { pcm?: import("@/lib/audio-features").DecodedPcm }).pcm ?? null
+          : null;
+    const instrumentResult = classifyInstrumentForImport(relativeDir, title, audioSource);
 
     created.push({
       id,
@@ -189,22 +245,37 @@ export async function POST(request: Request) {
       type: typeFromName,
       genre: String(manifestItem?.genre ?? genre),
       bpm: Number(manifestItem?.bpm ?? bpm) || bpmFromName,
-      key: String(manifestItem?.key ?? key),
+      key: inferKeyFromName(title) || String(manifestItem?.key ?? ""),
       tags: Array.isArray(manifestItem?.tags) ? (manifestItem.tags as string[]) : [],
-      length: analysis?.length ?? "—",
+      length,
       audioUrl: `/api/imported-audio/${fileName}`,
       imageUrl: coverUrl,
       price: Number(manifestItem?.price ?? manifest.price ?? 5) || 5,
       downloads: "0",
       description: `${pack} · ${title}`,
+      packDescription: packDescription || undefined,
       free: Boolean(manifestItem?.free ?? free),
       uploaded: false,
       waveform: analysis?.peaks,
+      instrument: instrumentResult.instrument || undefined,
+      relativeDir: relativeDir || undefined,
+      ...(instrumentResult.source === "audio" ? { instrumentConfidence: instrumentResult.confidence } : {}),
     });
   }
 
   await writeStore([...created, ...existing]);
-  return NextResponse.json({ ok: true, imported: created.length, samples: created, pack, slug });
+  if (lengthFailures.length > 0) {
+    console.warn(`[admin/import] ${lengthFailures.length} 条采样未能写入时长`, lengthFailures.slice(0, 10));
+  }
+  return NextResponse.json({
+    ok: true,
+    imported: created.length,
+    samples: created,
+    pack,
+    slug,
+    lengthFailures,
+    lengthFailureCount: lengthFailures.length,
+  });
 }
 
 export async function GET() {

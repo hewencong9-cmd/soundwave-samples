@@ -41,7 +41,7 @@ export function AdminGate() {
 
   return (
     <div className="mx-auto max-w-[520px] px-4 py-20 text-center">
-      <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#eef3ff] text-[#1d4ed8]">
+      <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
         {state === "checking" ? <Loader2 className="size-6 animate-spin" /> : <ShieldAlert className="size-6" />}
       </span>
       <h1 className="mt-4 text-[22px] font-bold tracking-[-0.03em]">
@@ -49,7 +49,7 @@ export function AdminGate() {
       </h1>
       {state === "denied" && (
         <>
-          <p className="mt-2 text-[13px] leading-relaxed text-[#74747d]">
+          <p className="mt-2 text-[13px] leading-relaxed text-muted">
             {user
               ? `当前登录账号 ${user.email || user.name} 没有上传权限。请用管理员邮箱登录后再试。`
               : "上传采样需要对站点管理员开放，请先用管理员邮箱登录。"}
@@ -57,7 +57,7 @@ export function AdminGate() {
           <div className="mt-5 flex justify-center gap-2">
             <Link
               href="/sounds"
-              className="flex h-9 items-center rounded-[6px] border border-[#e0e0e5] bg-white px-4 text-[13px] font-semibold text-[#3f3f46] hover:border-[#c9c9d0]"
+              className="flex h-9 items-center rounded-[6px] border border-line-strong bg-card px-4 text-[13px] font-semibold text-soft hover:border-line-hover"
             >
               回到采样库
             </Link>
@@ -65,7 +65,7 @@ export function AdminGate() {
               <button
                 onClick={retry}
                 disabled={retrying}
-                className="flex h-9 items-center gap-1.5 rounded-[6px] bg-[#2563eb] px-4 text-[13px] font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-60"
+                className="flex h-9 items-center gap-1.5 rounded-[6px] bg-accent px-4 text-[13px] font-semibold text-white hover:bg-accent-strong disabled:opacity-60"
               >
                 {retrying && <Loader2 className="size-4 animate-spin" />}
                 重新检测
@@ -73,7 +73,7 @@ export function AdminGate() {
             ) : (
               <Link
                 href="/login"
-                className="flex h-9 items-center gap-1.5 rounded-[6px] bg-[#2563eb] px-4 text-[13px] font-semibold text-white hover:bg-[#1d4ed8]"
+                className="flex h-9 items-center gap-1.5 rounded-[6px] bg-accent px-4 text-[13px] font-semibold text-white hover:bg-accent-strong"
               >
                 <LogIn className="size-4" />
                 登录

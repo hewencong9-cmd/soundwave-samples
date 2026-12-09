@@ -1,18 +1,16 @@
-import { promises as fs } from "node:fs";
-import path from "node:path";
 import { NextResponse } from "next/server";
+import { readSamples } from "@/lib/sample-store";
+import { normalizePackCovers } from "@/lib/pack-cover";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const STORE_FILE = path.join(process.cwd(), "data", "imported-samples.json");
-
 export async function GET() {
   try {
-    const raw = await fs.readFile(STORE_FILE, "utf8");
-    const parsed = JSON.parse(raw) as unknown;
-    return NextResponse.json({ samples: Array.isArray(parsed) ? parsed : [] });
+    // 统一包封面：历史数据里同一包内可能混有回退图，展示前对齐成同一张封面
+    return NextResponse.json({ ok: true, samples: normalizePackCovers(await readSamples()) });
   } catch {
-    return NextResponse.json({ samples: [] });
+    // 读取失败时不要返回 200 空目录：客户端会据此误判所有采样都已删除并清理收藏
+    return NextResponse.json({ ok: false, samples: [] }, { status: 500 });
   }
 }
