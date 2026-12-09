@@ -32,12 +32,12 @@ const columns = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-[#e6e6ea] bg-white">
+    <footer className="border-t border-line bg-card">
       <div className="mx-auto max-w-[1280px] px-5 py-10 md:px-8">
         <div className="grid gap-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div>
             <Link href="/sounds" className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center gap-[2px] rounded-[10px] bg-[#2563eb]">
+              <span className="flex h-8 w-8 items-center justify-center gap-[2px] rounded-[10px] bg-accent">
                 <i className="h-2 w-[2px] rounded-full bg-white" />
                 <i className="h-4 w-[2px] rounded-full bg-white" />
                 <i className="h-3 w-[2px] rounded-full bg-white" />
@@ -45,17 +45,17 @@ export function SiteFooter() {
               </span>
               <span className="text-[16px] font-bold tracking-[-0.04em]">soundwave</span>
             </Link>
-            <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-[#74747d]">
+            <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-muted">
               一个为专业制作人准备的采样目录。试听、收藏、下载，也遇见正在做歌的人。
             </p>
-            <p className="mt-2 max-w-xs text-[12px] leading-relaxed text-[#9a9aa3]">
+            <p className="mt-2 max-w-xs text-[12px] leading-relaxed text-faint">
               会员付款与下载由爱发电提供。
             </p>
           </div>
 
           {columns.map((column) => (
             <div key={column.title}>
-              <p className="text-[13px] font-semibold tracking-wider text-[#74747d]">{column.title}</p>
+              <p className="text-[13px] font-semibold tracking-wider text-muted">{column.title}</p>
               <ul className="mt-3 space-y-2">
                 {column.links.map((link) => (
                   <li key={`${column.title}-${link.label}`}>
@@ -65,15 +65,15 @@ export function SiteFooter() {
                           href={link.href}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[14px] text-[#3f3f46] transition-colors hover:text-[#1d4ed8]"
+                          className="text-[14px] text-soft transition-colors hover:text-accent-ink"
                         >
                           {link.label}
                         </a>
                       ) : (
-                        <span className="text-[14px] text-[#9a9aa3]">订阅页配置中</span>
+                        <span className="text-[14px] text-faint">订阅页配置中</span>
                       )
                     ) : (
-                      <Link href={link.href} className="text-[14px] text-[#3f3f46] transition-colors hover:text-[#1d4ed8]">
+                      <Link href={link.href} className="text-[14px] text-soft transition-colors hover:text-accent-ink">
                         {link.label}
                       </Link>
                     )}
@@ -84,7 +84,7 @@ export function SiteFooter() {
           ))}
         </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-[#e6e6ea] pt-5 text-[13px] text-[#74747d] md:flex-row md:items-center">
+        <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-line pt-5 text-[13px] text-muted md:flex-row md:items-center">
           <p>© 2026 soundwave · 采样社区</p>
           <div className="flex gap-4">
             <span>微信</span>

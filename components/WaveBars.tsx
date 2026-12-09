@@ -1,12 +1,3 @@
-function hashCode(value: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < value.length; i++) {
-    hash ^= value.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
 function resample(values: number[], count: number): number[] {
   if (values.length === count) return values;
   return Array.from({ length: count }, (_, index) => {
@@ -23,23 +14,23 @@ function resample(values: number[], count: number): number[] {
 }
 
 interface WaveBarsProps {
-  seed: string;
   active?: boolean;
   bars?: number;
   peaks?: number[];
   className?: string;
 }
 
-/** 根据采样 ID 生成稳定波形柱；有真实峰值时优先使用真实波形。 */
-export function WaveBars({ seed, active = false, bars = 36, peaks, className = "" }: WaveBarsProps) {
-  const seedHash = hashCode(seed);
-  const heights = peaks && peaks.length > 0
-    ? resample(peaks, Math.max(1, bars))
-    : Array.from({ length: bars }, (_, index) => {
-        const noise = ((seedHash >> (index % 16)) & 15) / 15;
-        const shape = Math.sin((index / bars) * Math.PI) * 0.55 + 0.35;
-        return Math.round(Math.min(1, shape * 0.7 + noise * 0.55) * 100);
-      });
+/** 只画真实峰值波形；没有峰值时明确显示「波形待生成」，不再生成仿真形状。 */
+export function WaveBars({ active = false, bars = 36, peaks, className = "" }: WaveBarsProps) {
+  if (!peaks || peaks.length === 0) {
+    return (
+      <div className={`flex h-full w-full items-center justify-center ${className}`} title="波形待生成">
+        <span className="text-[9px] leading-none text-fainter">波形待生成</span>
+      </div>
+    );
+  }
+
+  const heights = resample(peaks, Math.max(1, bars));
 
   return (
     <div className={`flex h-full w-full items-center gap-[1px] ${className}`} aria-hidden="true">

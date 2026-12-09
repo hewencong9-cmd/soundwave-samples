@@ -12,8 +12,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0f" },
+  ],
 };
+
+/** 在首屏绘制前确定主题，避免刷新时闪一下错误主题 */
+const themeInitScript = `(function(){try{var k="soundwave-theme";var s=localStorage.getItem(k);var c=s==="light"||s==="dark"||s==="system"?s:"system";var d=c==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):c;var r=document.documentElement;r.dataset.theme=d;r.style.colorScheme=d;}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -21,7 +27,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="bg-paper text-ink antialiased">
         <Providers>
           <ClientShell>{children}</ClientShell>

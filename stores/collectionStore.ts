@@ -54,6 +54,7 @@ interface UserData {
 interface CollectionState {
   userId: string | null;
   favorites: string[];
+  packFavorites: string[];
   uploads: UploadSample[];
   orders: Order[];
   subscription: Subscription | null;
@@ -61,6 +62,12 @@ interface CollectionState {
   hydrate: (user: User | null) => Promise<void>;
   toggleFavorite: (id: string) => void;
   isFavorite: (id: string) => boolean;
+  togglePackFavorite: (pack: string) => void;
+  isPackFavorite: (pack: string) => boolean;
+  /** 删除采样包后，立即清掉本机收藏里对该包与这些采样的引用 */
+  removePackReferences: (pack: string, sampleIds: string[]) => void;
+  /** 按当前采样目录清理失效收藏；用于其他用户在下次加载时自动收敛 */
+  pruneMissing: (validSampleIds: ReadonlySet<string>, validPacks: ReadonlySet<string>) => void;
   addUpload: (file: File, meta: UploadMeta) => Promise<UploadSample>;
   removeUpload: (id: string) => Promise<void>;
   addOrder: (input: { plan: PlanId; cycle: BillingCycle; amount: number; method: string }) => Order;
@@ -70,6 +77,7 @@ interface CollectionState {
 const EMPTY_DATA: UserData = { uploads: [], orders: [], subscription: null };
 
 const favoritesKey = (userId: string | null) => `soundwave.favorites.v2.${userId ?? "guest"}`;
+const packFavoritesKey = (userId: string | null) => `soundwave.pack-favorites.v2.${userId ?? "guest"}`;
 const dataKey = (userId: string) => `soundwave.user.v2.${userId}`;
 const objectUrls = new Set<string>();
 
@@ -113,6 +121,7 @@ export const useCollectionStore = create<CollectionState>((set, get) => {
   return {
     userId: null,
     favorites: [],
+    packFavorites: [],
     uploads: [],
     orders: [],
     subscription: null,
@@ -121,6 +130,7 @@ export const useCollectionStore = create<CollectionState>((set, get) => {
     hydrate: async (user) => {
       const userId = user?.id ?? null;
       let favorites = readJson<string[]>(favoritesKey(userId), []);
+      let packFavorites = readJson<string[]>(packFavoritesKey(userId), []);
 
       // 把未登录时的收藏合并进账户
       if (userId) {
@@ -140,6 +150,14 @@ export const useCollectionStore = create<CollectionState>((set, get) => {
           }
           favorites = merged;
           writeJson(favoritesKey(userId), favorites);
+        }
+
+        // 包收藏同样把游客记录并入账户
+        const guestPacks = readJson<string[]>(packFavoritesKey(null), []);
+        if (guestPacks.length > 0) {
+          packFavorites = Array.from(new Set([...packFavorites, ...guestPacks]));
+          writeJson(packFavoritesKey(userId), packFavorites);
+          removeKey(packFavoritesKey(null));
         }
       }
 
@@ -166,6 +184,7 @@ export const useCollectionStore = create<CollectionState>((set, get) => {
       set({
         userId,
         favorites,
+        packFavorites,
         uploads,
         orders: data.orders,
         subscription: data.subscription,
@@ -182,6 +201,50 @@ export const useCollectionStore = create<CollectionState>((set, get) => {
     },
 
     isFavorite: (id) => get().favorites.includes(id),
+
+    togglePackFavorite: (pack) => {
+      const { packFavorites, userId } = get();
+      const next = packFavorites.includes(pack)
+        ? packFavorites.filter((item) => item !== pack)
+        : [...packFavorites, pack];
+      writeJson(packFavoritesKey(userId), next);
+      set({ packFavorites: next });
+    },
+
+    isPackFavorite: (pack) => get().packFavorites.includes(pack),
+
+    removePackReferences: (pack, sampleIds) => {
+      const { favorites, packFavorites, userId } = get();
+      const removedIds = new Set(sampleIds);
+      const nextFavorites = favorites.filter((id) => !removedIds.has(id));
+      const nextPackFavorites = packFavorites.filter((item) => item !== pack);
+
+      if (nextFavorites.length !== favorites.length) {
+        writeJson(favoritesKey(userId), nextFavorites);
+        set({ favorites: nextFavorites });
+        if (userId) void saveCloudFavorites(userId, nextFavorites);
+      }
+      if (nextPackFavorites.length !== packFavorites.length) {
+        writeJson(packFavoritesKey(userId), nextPackFavorites);
+        set({ packFavorites: nextPackFavorites });
+      }
+    },
+
+    pruneMissing: (validSampleIds, validPacks) => {
+      const { favorites, packFavorites, userId } = get();
+      const nextFavorites = favorites.filter((id) => validSampleIds.has(id));
+      const nextPackFavorites = packFavorites.filter((pack) => validPacks.has(pack));
+
+      if (nextFavorites.length !== favorites.length) {
+        writeJson(favoritesKey(userId), nextFavorites);
+        set({ favorites: nextFavorites });
+        if (userId) void saveCloudFavorites(userId, nextFavorites);
+      }
+      if (nextPackFavorites.length !== packFavorites.length) {
+        writeJson(packFavoritesKey(userId), nextPackFavorites);
+        set({ packFavorites: nextPackFavorites });
+      }
+    },
 
     addUpload: async (file, meta) => {
       const { userId } = get();

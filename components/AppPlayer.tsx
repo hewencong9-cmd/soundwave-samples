@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
-import { useCallback, useEffect, useRef } from "react";
-import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Heart, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { CoverImage } from "@/components/CoverImage";
 import { usePlayerStore } from "@/stores/playerStore";
 import { useCollectionStore } from "@/stores/collectionStore";
 
@@ -44,8 +44,15 @@ export function AppPlayer() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
+  const volumeRef = useRef<HTMLDivElement | null>(null);
   const isSeekingRef = useRef(false);
   const prevSoundIdRef = useRef<string | null>(null);
+  const lastVolumeRef = useRef(volume > 0 ? volume : 0.7);
+  const [isVolumeDragging, setIsVolumeDragging] = useState(false);
+
+  useEffect(() => {
+    if (volume > 0) lastVolumeRef.current = volume;
+  }, [volume]);
 
   const handleTimeUpdate = useCallback(() => {
     if (audioRef.current && !isSeekingRef.current) setCurrentTime(audioRef.current.currentTime);
@@ -158,6 +165,68 @@ export function AppPlayer() {
     target.addEventListener("pointerup", onUp);
   };
 
+  const volumePercent = Math.round(volume * 100);
+  const isMuted = volume === 0;
+  const bubbleLeft = Math.min(92, Math.max(8, volumePercent));
+
+  const setVolumeFromClientX = (clientX: number) => {
+    const el = volumeRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0) return;
+    setVolume(Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)));
+  };
+
+  const handleVolumePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const target = event.currentTarget;
+    setIsVolumeDragging(true);
+    target.focus();
+    setVolumeFromClientX(event.clientX);
+    target.setPointerCapture(event.pointerId);
+    const onMove = (moveEvent: PointerEvent) => setVolumeFromClientX(moveEvent.clientX);
+    const onUp = (upEvent: PointerEvent) => {
+      setVolumeFromClientX(upEvent.clientX);
+      setIsVolumeDragging(false);
+      if (target.hasPointerCapture(upEvent.pointerId)) target.releasePointerCapture(upEvent.pointerId);
+      target.removeEventListener("pointermove", onMove);
+      target.removeEventListener("pointerup", onUp);
+      target.removeEventListener("pointercancel", onUp);
+    };
+    target.addEventListener("pointermove", onMove);
+    target.addEventListener("pointerup", onUp);
+    target.addEventListener("pointercancel", onUp);
+  };
+
+  const handleVolumeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = 0.05;
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowUp":
+        next = volume + step;
+        break;
+      case "ArrowLeft":
+      case "ArrowDown":
+        next = volume - step;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setVolume(Math.round(Math.max(0, Math.min(1, next)) * 100) / 100);
+  };
+
+  const toggleMute = () => {
+    setVolume(isMuted ? lastVolumeRef.current : 0);
+  };
+
   const progressPercent = duration ? (currentTime / duration) * 100 : 0;
   const liked = currentSound ? favorites.includes(currentSound.id) : false;
 
@@ -168,10 +237,10 @@ export function AppPlayer() {
       className="fixed inset-x-0 bottom-[56px] z-50 px-3 pb-2 lg:bottom-0 lg:left-[236px] lg:px-6 lg:pb-3"
       aria-label="试听播放器"
     >
-      <div className="mx-auto flex h-[64px] max-w-[1280px] items-center gap-3 rounded-2xl border border-line bg-white px-3 shadow-[0_12px_40px_rgba(20,20,16,0.14)] md:h-[76px] md:gap-5 md:px-4">
+      <div className="mx-auto flex h-[64px] max-w-[1280px] items-center gap-3 rounded-2xl border border-line bg-card px-3 shadow-[0_12px_40px_rgba(20,20,16,0.14)] md:h-[76px] md:gap-5 md:px-4">
         <div className="flex w-auto min-w-0 flex-1 items-center gap-2.5 sm:w-40 sm:flex-none md:w-60">
           <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[10px] bg-paper">
-            <Image src={currentSound.imageUrl ?? "/assets/cover-lofi.jpg"} alt={currentSound.title} fill className="object-cover" />
+            <CoverImage src={currentSound.imageUrl ?? "/assets/cover-lofi.jpg"} alt={currentSound.title} iconClassName="size-5" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-semibold leading-tight">{currentSound.title}</p>
@@ -179,7 +248,10 @@ export function AppPlayer() {
           </div>
           <button
             onClick={() => toggleFavorite(currentSound.id)}
-            className={`hidden shrink-0 transition-colors sm:block ${liked ? "text-coral" : "text-muted hover:text-ink"}`}
+            aria-pressed={liked}
+            className={`hidden shrink-0 rounded-full p-1 transition duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink/60 sm:block ${
+              liked ? "text-pink" : "text-muted hover:text-ink"
+            }`}
             aria-label={liked ? "取消收藏" : "收藏"}
           >
             <Heart className="size-4" fill={liked ? "currentColor" : "none"} />
@@ -190,7 +262,7 @@ export function AppPlayer() {
           <div className="flex items-center justify-center gap-3 md:gap-4">
             <button
               onClick={toggleShuffle}
-              className={`hidden transition-colors sm:block ${isShuffle ? "text-coral" : "text-muted hover:text-ink"}`}
+              className={`hidden transition-colors sm:block ${isShuffle ? "text-accent-ink" : "text-muted hover:text-ink"}`}
               aria-label="随机播放"
             >
               <Shuffle className="size-4" />
@@ -210,7 +282,7 @@ export function AppPlayer() {
             </button>
             <button
               onClick={toggleRepeat}
-              className={`hidden transition-colors sm:block ${repeatMode !== "off" ? "text-coral" : "text-muted hover:text-ink"}`}
+              className={`hidden transition-colors sm:block ${repeatMode !== "off" ? "text-accent-ink" : "text-muted hover:text-ink"}`}
               aria-label={repeatMode === "one" ? "单曲循环" : repeatMode === "all" ? "列表循环" : "关闭循环"}
             >
               {repeatMode === "one" ? <Repeat1 className="size-4" /> : <Repeat className="size-4" />}
@@ -241,24 +313,50 @@ export function AppPlayer() {
           </div>
         </div>
 
-        <div className="hidden w-28 shrink-0 items-center gap-2 lg:flex">
+        <div className="hidden w-24 shrink-0 items-center gap-2 sm:flex lg:w-28">
           <button
-            onClick={() => setVolume(volume === 0 ? 0.7 : 0)}
-            className="text-muted transition-colors hover:text-ink"
-            aria-label={volume === 0 ? "取消静音" : "静音"}
+            onClick={toggleMute}
+            className="shrink-0 text-muted transition-colors hover:text-ink"
+            aria-label={isMuted ? "取消静音" : "静音"}
+            aria-pressed={isMuted}
           >
-            {volume === 0 ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+            {isMuted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
           </button>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={volume}
-            onChange={(event) => setVolume(Number.parseFloat(event.target.value))}
-            className="h-1 flex-1 cursor-pointer appearance-none rounded-full bg-line accent-[var(--accent)]"
-            aria-label="音量"
-          />
+          <div className="relative flex h-9 flex-1 items-center">
+            <div
+              ref={volumeRef}
+              role="slider"
+              tabIndex={0}
+              aria-label="音量"
+              aria-orientation="horizontal"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={volumePercent}
+              aria-valuetext={`${volumePercent}%`}
+              onPointerDown={handleVolumePointerDown}
+              onKeyDown={handleVolumeKeyDown}
+              className="group relative flex h-9 w-full cursor-pointer touch-none items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            >
+              <div className="relative h-1 w-full rounded-full bg-line">
+                <div className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${volumePercent}%` }} />
+                <div
+                  className={`absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_0_2px_var(--card)] transition-transform duration-150 ${
+                    isVolumeDragging ? "scale-125" : "group-hover:scale-125"
+                  }`}
+                  style={{ left: `${volumePercent}%` }}
+                />
+              </div>
+              <div
+                aria-hidden
+                className={`pointer-events-none absolute -top-6 -translate-x-1/2 rounded-md bg-solid px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-on-solid shadow-sm transition-opacity duration-200 ${
+                  isVolumeDragging ? "opacity-100" : "opacity-0"
+                }`}
+                style={{ left: `${bubbleLeft}%` }}
+              >
+                {volumePercent}%
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

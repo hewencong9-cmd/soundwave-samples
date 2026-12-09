@@ -1,29 +1,318 @@
 @import "tailwindcss";
 
-@theme {
-  --color-paper: #ffffff;
-  --color-card: #ffffff;
-  --color-ink: #0b0b0f;
-  --color-ink-soft: #3f3f46;
-  --color-muted: #74747d;
-  --color-line: #e6e6ea;
-  --color-coral: #2563eb;
-  --color-coral-dark: #1d4ed8;
-  --color-coral-soft: #eef3ff;
-
-  --font-sans: "Inter", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Courier New", monospace;
-}
+/* ── 主题令牌 ───────────────────────────────────────────────
+   亮色保留现有视觉；暗色是同一套版式的深色版本。
+   所有组件只引用语义令牌，不再写死颜色。 */
 
 :root {
   color-scheme: light;
+
+  --app: #f8f9fb;
+  --paper: #ffffff;
+  --card: #ffffff;
+  --card-soft: #fafafb;
+  --subtle: #f4f4f6;
+  --subtle-soft: #f7f7f9;
+  --subtle-2: #ececf0;
+  --active: #efeff2;
+
+  --line: #e6e6ea;
+  --line-soft: #f0f0f3;
+  --line-strong: #e0e0e5;
+  --line-hover: #c9c9d0;
+
+  --ink: #0b0b0f;
+  --soft: #3f3f46;
+  --mid: #5f5f68;
+  --muted: #74747d;
+  --faint: #9a9aa3;
+  --fainter: #b0b0b8;
+
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
-  --paper: #ffffff;
-  --ink: #0b0b0f;
-  --line: #e6e6ea;
+  --accent-strong: #1d4ed8;
+  --accent-ink: #1d4ed8;
+  --accent-ink-muted: #7d94c9;
+  --accent-soft: #eef3ff;
+  --accent-softer: #f7f9ff;
+  --accent-line: #cbd9ff;
+  --accent-line-strong: #9db8f5;
+
+  --solid: #0b0b0f;
+  --solid-hover: #2b2b33;
+  --on-solid: #ffffff;
+  --cta: #0b0b0f;
+  --cta-ink: #ffffff;
+  --cta-muted: rgba(255, 255, 255, 0.65);
+  --cta-line: transparent;
+
+  --menu: #ffffff;
+  --menu-line: #e0e0e5;
+  --menu-hover: #f4f4f6;
+  --menu-text: #3f3f46;
+  --menu-text-strong: #0b0b0f;
+
+  --code: #0b0b0f;
+  --code-text: #d7d7de;
+
+  --success: #059669;
+  --success-hover: #047857;
+  --success-ink: #047857;
+  --success-soft: #f3fdf6;
+  --success-line: #bbf7d0;
+
+  --danger: #dc2626;
+  --danger-strong: #b91c1c;
+  --danger-soft: #fff1f2;
+  --danger-line: #fecaca;
+
+  --warn: #b45309;
+  --warn-soft: #fff7ed;
+  --warn-line: #fde68a;
+
+  --pink: #ff4d5e;
+  --pink-soft: #fff1f2;
+
+  --placeholder-a: #eef1f8;
+  --placeholder-b: #e4e8f3;
+  --placeholder-c: #dde2ef;
+  --placeholder-ink: #9aa4bd;
+
+  --scrollbar: #d7d7dd;
+  --scrollbar-hover: #c2c2ca;
+
   --header-height: 64px;
   --player-height: 76px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --app: #0b0b0f;
+  --paper: #0b0b0f;
+  --card: #161618;
+  --card-soft: #1a1a1e;
+  --subtle: #1e1e24;
+  --subtle-soft: #1b1b20;
+  --subtle-2: #26262d;
+  --active: #26262d;
+
+  --line: #2a2a31;
+  --line-soft: #222228;
+  --line-strong: #35353d;
+  --line-hover: #4a4a55;
+
+  --ink: #f4f4f5;
+  --soft: #c8c8d0;
+  --mid: #a7a7b2;
+  --muted: #8f8f9a;
+  --faint: #7b7b86;
+  --fainter: #65656f;
+
+  --accent: #2563eb;
+  --accent-hover: #3b82f6;
+  --accent-strong: #2563eb;
+  --accent-ink: #7aa2ff;
+  --accent-ink-muted: #9db8f5;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-softer: rgba(59, 130, 246, 0.08);
+  --accent-line: rgba(59, 130, 246, 0.34);
+  --accent-line-strong: rgba(59, 130, 246, 0.55);
+
+  --solid: #f4f4f5;
+  --solid-hover: #d8d8e0;
+  --on-solid: #0b0b0f;
+  --cta: #1b1b21;
+  --cta-ink: #f4f4f5;
+  --cta-muted: #a7a7b2;
+  --cta-line: #2a2a31;
+
+  --menu: #17171c;
+  --menu-line: #2b2b33;
+  --menu-hover: rgba(255, 255, 255, 0.1);
+  --menu-text: #c9c9d2;
+  --menu-text-strong: #ffffff;
+
+  --code: #08080b;
+  --code-text: #d7d7de;
+
+  --success: #059669;
+  --success-hover: #047857;
+  --success-ink: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.12);
+  --success-line: rgba(52, 211, 153, 0.3);
+
+  --danger: #ff7a85;
+  --danger-strong: #ff9aa2;
+  --danger-soft: rgba(255, 77, 94, 0.12);
+  --danger-line: rgba(255, 77, 94, 0.32);
+
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.12);
+  --warn-line: rgba(251, 191, 36, 0.3);
+
+  --pink: #ff6b78;
+  --pink-soft: rgba(255, 107, 120, 0.12);
+
+  --placeholder-a: #1d1d24;
+  --placeholder-b: #242430;
+  --placeholder-c: #2b2b3a;
+  --placeholder-ink: #6e7a96;
+
+  --scrollbar: #3a3a44;
+  --scrollbar-hover: #4a4a55;
+}
+
+/* JS 未执行时也能跟随系统，避免首屏白闪 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --app: #0b0b0f;
+    --paper: #0b0b0f;
+    --card: #161618;
+    --card-soft: #1a1a1e;
+    --subtle: #1e1e24;
+    --subtle-soft: #1b1b20;
+    --subtle-2: #26262d;
+    --active: #26262d;
+
+    --line: #2a2a31;
+    --line-soft: #222228;
+    --line-strong: #35353d;
+    --line-hover: #4a4a55;
+
+    --ink: #f4f4f5;
+    --soft: #c8c8d0;
+    --mid: #a7a7b2;
+    --muted: #8f8f9a;
+    --faint: #7b7b86;
+    --fainter: #65656f;
+
+    --accent: #2563eb;
+    --accent-hover: #3b82f6;
+    --accent-strong: #2563eb;
+    --accent-ink: #7aa2ff;
+    --accent-ink-muted: #9db8f5;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --accent-softer: rgba(59, 130, 246, 0.08);
+    --accent-line: rgba(59, 130, 246, 0.34);
+    --accent-line-strong: rgba(59, 130, 246, 0.55);
+
+    --solid: #f4f4f5;
+    --solid-hover: #d8d8e0;
+    --on-solid: #0b0b0f;
+
+    --menu: #17171c;
+    --menu-line: #2b2b33;
+    --menu-hover: rgba(255, 255, 255, 0.1);
+    --menu-text: #c9c9d2;
+    --menu-text-strong: #ffffff;
+
+    --code: #08080b;
+    --code-text: #d7d7de;
+
+    --success: #059669;
+    --success-hover: #047857;
+    --success-ink: #34d399;
+    --success-soft: rgba(52, 211, 153, 0.12);
+    --success-line: rgba(52, 211, 153, 0.3);
+
+    --danger: #ff7a85;
+    --danger-strong: #ff9aa2;
+    --danger-soft: rgba(255, 77, 94, 0.12);
+    --danger-line: rgba(255, 77, 94, 0.32);
+
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, 0.12);
+    --warn-line: rgba(251, 191, 36, 0.3);
+
+    --pink: #ff6b78;
+    --pink-soft: rgba(255, 107, 120, 0.12);
+
+    --placeholder-a: #1d1d24;
+    --placeholder-b: #242430;
+    --placeholder-c: #2b2b3a;
+    --placeholder-ink: #6e7a96;
+
+    --scrollbar: #3a3a44;
+    --scrollbar-hover: #4a4a55;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-app: var(--app);
+  --color-card-soft: var(--card-soft);
+  --color-subtle: var(--subtle);
+  --color-subtle-soft: var(--subtle-soft);
+  --color-subtle-2: var(--subtle-2);
+  --color-active: var(--active);
+
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--soft);
+  --color-soft: var(--soft);
+  --color-mid: var(--mid);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-fainter: var(--fainter);
+
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
+  --color-line-hover: var(--line-hover);
+
+  --color-coral: var(--accent);
+  --color-coral-dark: var(--accent-hover);
+  --color-coral-soft: var(--accent-soft);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-ink-muted: var(--accent-ink-muted);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-softer: var(--accent-softer);
+  --color-accent-line: var(--accent-line);
+  --color-accent-line-strong: var(--accent-line-strong);
+
+  --color-solid: var(--solid);
+  --color-solid-hover: var(--solid-hover);
+  --color-on-solid: var(--on-solid);
+  --color-cta: var(--cta);
+  --color-cta-ink: var(--cta-ink);
+  --color-cta-muted: var(--cta-muted);
+  --color-cta-line: var(--cta-line);
+  --color-menu: var(--menu);
+  --color-menu-line: var(--menu-line);
+  --color-menu-hover: var(--menu-hover);
+  --color-menu-text: var(--menu-text);
+  --color-menu-text-strong: var(--menu-text-strong);
+  --color-code: var(--code);
+  --color-code-text: var(--code-text);
+
+  --color-success: var(--success);
+  --color-success-hover: var(--success-hover);
+  --color-success-ink: var(--success-ink);
+  --color-success-soft: var(--success-soft);
+  --color-success-line: var(--success-line);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-pink: var(--pink);
+  --color-pink-soft: var(--pink-soft);
+
+  --color-placeholder-a: var(--placeholder-a);
+  --color-placeholder-b: var(--placeholder-b);
+  --color-placeholder-c: var(--placeholder-c);
+  --color-placeholder-ink: var(--placeholder-ink);
+
+  --font-sans: "Inter", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Courier New", monospace;
 }
 
 * {
@@ -47,12 +336,12 @@ body {
 }
 
 ::selection {
-  background: #2563eb;
+  background: var(--accent);
   color: #ffffff;
 }
 
 :focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -64,12 +353,12 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d7d7dd;
+  background: var(--scrollbar);
   border: 3px solid var(--paper);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #c2c2ca;
+  background: var(--scrollbar-hover);
 }
 
 .hide-scrollbar {
@@ -82,7 +371,7 @@ body {
 
 /* 通用组件 */
 .panel {
-  background: var(--color-card);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
@@ -108,30 +397,30 @@ body {
 }
 
 .btn-coral {
-  background: #2563eb;
+  background: var(--accent);
   color: #ffffff;
 }
 .btn-coral:hover {
-  background: #1d4ed8;
+  background: var(--accent-hover);
 }
 
 .btn-dark {
-  background: #0b0b0f;
-  color: #ffffff;
+  background: var(--solid);
+  color: var(--on-solid);
 }
 .btn-dark:hover {
-  background: #2563eb;
+  background: var(--accent);
   color: #ffffff;
 }
 
 .btn-line {
-  background: #ffffff;
+  background: var(--card);
   border-color: var(--line);
   color: var(--ink);
 }
 .btn-line:hover {
-  border-color: #c9c9d0;
-  background: #f5f7ff;
+  border-color: var(--line-hover);
+  background: var(--subtle-soft);
 }
 
 .btn:disabled {
@@ -156,25 +445,25 @@ body {
   height: 44px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--card);
   padding: 0 0.85rem;
   font-size: 0.875rem;
   color: var(--ink);
   transition: border-color 0.2s ease;
 }
 .input::placeholder {
-  color: #a0a0a9;
+  color: var(--faint);
 }
 .input:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: var(--accent);
 }
 
 .textarea {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--card);
   padding: 0.75rem 0.85rem;
   font-size: 0.875rem;
   color: var(--ink);
@@ -182,9 +471,8 @@ body {
 }
 .textarea:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: var(--accent);
 }
-
 
 /* 波形 */
 .wave-bar {

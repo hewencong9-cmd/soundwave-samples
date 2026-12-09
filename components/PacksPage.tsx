@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -26,11 +26,11 @@ export function PacksPage() {
     Boolean(isPlaying && currentSound && samples.some((sample) => sample.pack === title && sample.id === currentSound.id));
 
   return (
-    <div className="bg-[#f8f9fb]">
+    <div className="bg-app">
       <div className="mx-auto max-w-[1500px] px-4 pb-16 pt-5 md:px-6 lg:px-7">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[13px] font-semibold tracking-wider text-coral">采样包</p>
+            <p className="text-[13px] font-semibold tracking-wider text-accent-ink">采样包</p>
             <h1 className="mt-2 text-[30px] font-bold leading-tight tracking-[-0.03em] md:text-[36px]">成套的声音，一次带走</h1>
             <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
               每个采样包围绕一种情绪与风格打造：鼓组、旋律、贝斯与纹理彼此匹配，打开工程就能开始做。</p>
@@ -39,7 +39,7 @@ export function PacksPage() {
         </div>
 
         {samplePacks.length === 0 && (
-          <div className="mt-6 rounded-[14px] border border-dashed border-line bg-white px-6 py-16 text-center">
+          <div className="mt-6 rounded-[14px] border border-dashed border-line bg-card px-6 py-16 text-center">
             <p className="text-[16px] font-semibold">还没有采样包</p>
             <p className="mt-1 text-[13px] text-muted">导入采样后，这里会自动按包展示。</p>
           </div>
@@ -47,7 +47,7 @@ export function PacksPage() {
 
         <div className={samplePacks.length === 0 ? "hidden" : "mt-6 grid gap-4 md:grid-cols-2"}>
           {samplePacks.map((pack, index) => (
-            <article key={pack.slug} className="overflow-hidden rounded-[14px] border border-line bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(16,24,40,0.10)]">
+            <article key={pack.slug} className="overflow-hidden rounded-[14px] border border-line bg-card shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(16,24,40,0.10)]">
               <div className="relative aspect-[16/10] overflow-hidden bg-paper">
                 <Image
                   src={pack.image}
@@ -57,16 +57,16 @@ export function PacksPage() {
                   className="object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
-                <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-ink-soft">
+                <span className="absolute left-3 top-3 rounded-full bg-card/90 px-2.5 py-1 text-[11px] font-semibold text-ink-soft">
                   {String(index + 1).padStart(2, "0")} · {pack.tag}
                 </span>
-                <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-ink-soft">
+                <span className="absolute right-3 top-3 rounded-full bg-card/90 px-2.5 py-1 text-[11px] font-semibold text-ink-soft">
                   {pack.bpm}
                 </span>
                 <button
                   onClick={() => playPack(pack.title)}
                   aria-label={isPackPlaying(pack.title) ? "暂停采样" : "试听采样"}
-                  className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#2563eb] text-white shadow-md transition-colors hover:bg-[#1d4ed8]"
+                  className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white shadow-md transition-colors hover:bg-accent-strong"
                 >
                   {isPackPlaying(pack.title) ? <Pause className="size-4" fill="currentColor" /> : <Play className="ml-0.5 size-4" fill="currentColor" />}
                 </button>
@@ -83,12 +83,12 @@ export function PacksPage() {
                 <div className="mt-4 flex flex-wrap gap-4 border-t border-line pt-3 text-[12px] text-muted">
                   <span>采样数 <b className="text-ink">{pack.count}</b></span>
                   <span>格式 <b className="text-ink">无损 24 bit</b></span>
-                  <span>下载 <b className="text-ink">订阅会员</b></span>
+                  <span>下载 <b className="text-ink">每月 45 次</b></span>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Link href="/pricing" className="btn btn-coral !h-9 !px-3.5 !text-[13px]">
-                    订阅会员下载整包
+                  <Link href={`/sounds?pack=${encodeURIComponent(pack.title)}`} className="btn btn-coral !h-9 !px-3.5 !text-[13px]">
+                    查看并下载整包
                   </Link>
                   <Link href={`/sounds?pack=${encodeURIComponent(pack.title)}`} className="btn btn-line !h-9 !px-3.5 !text-[13px]">
                     查看包含的采样 →                  </Link>
@@ -102,14 +102,14 @@ export function PacksPage() {
           ))}
         </div>
 
-        <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-[14px] bg-ink px-5 py-6 text-white md:flex-row md:items-center">
+        <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-[14px] border border-cta-line bg-cta px-5 py-6 text-cta-ink md:flex-row md:items-center">
           <div>
-            <p className="text-[18px] font-semibold">订阅后，全部采样包无限下载</p>
-            <p className="mt-1 text-[14px] text-white/65">每月 29.9 元，含云端同步与免版税商用授权。</p>
+            <p className="text-[18px] font-semibold">订阅后，每月 45 次下载额度</p>
+            <p className="mt-1 text-[14px] text-cta-muted">每月 29.9 元，额度可滚存，已下载采样永久可用。</p>
           </div>
           <div className="flex gap-2">
             <Link href="/pricing" className="btn btn-coral !h-9 !px-4 !text-[13px]">订阅会员</Link>
-            <Link href="/sounds" className="btn !h-9 !px-4 !text-[13px] border border-white/25 text-white">逛逛采样库</Link>
+            <Link href="/sounds" className="btn !h-9 !px-4 !text-[13px] border border-cta-muted/35 text-cta-ink">逛逛采样库</Link>
           </div>
         </div>
       </div>
